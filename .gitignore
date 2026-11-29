@@ -1,0 +1,33 @@
+# Archivos temporales de Visual Studio
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Archivos temporales de Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Respaldos y archivos de SQL Server
+*.bak
+*.mdf
+*.ldf
+*.trn
+
+# Configuraciones privadas
+.env
+.env.*
+
+# Archivos temporales de Microsoft Office
+~$*
+
+# Archivos temporales de Windows
+Thumbs.db
+desktop.ini
+*.tmp
+
+# Archivos de registro
+*.log

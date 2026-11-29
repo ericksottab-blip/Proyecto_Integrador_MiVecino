@@ -1,0 +1,242 @@
+USE master;
+GO
+IF DB_ID(N'mi_vecino') IS NULL
+    CREATE DATABASE mi_vecino;
+GO
+USE mi_vecino;
+GO
+-- Proteccion: no mezclar la carga inicial con tablas existentes.
+IF OBJECT_ID(N'dbo.CLIENTE', N'U') IS NOT NULL
+BEGIN
+    THROW 51001, N'La base mi_vecino ya contiene tablas. No ejecutes otra vez la carga inicial.', 1;
+END;
+GO
+
+-- Tabla: CLIENTE
+CREATE TABLE dbo.CLIENTE (
+    id_Cliente INT NOT NULL,
+    nombre NVARCHAR(45) NOT NULL,
+    telefono NVARCHAR(9) NULL,
+    direccion NVARCHAR(45) NULL,
+    PRIMARY KEY (id_Cliente)
+);
+GO
+
+-- Tabla: TRABAJADOR
+CREATE TABLE dbo.TRABAJADOR (
+    id_trabajador INT NOT NULL,
+    nombre NVARCHAR(45) NOT NULL,
+    apellidos NVARCHAR(45) NOT NULL,
+    cargo NVARCHAR(45) NOT NULL,
+    turno NVARCHAR(45) NOT NULL,
+    estado NVARCHAR(45) NOT NULL,
+    id_encargado INT NULL,
+    PRIMARY KEY (id_trabajador),
+    CONSTRAINT fk_TRABAJADOR_TRABAJADOR1
+    FOREIGN KEY (id_encargado)
+    REFERENCES TRABAJADOR (id_trabajador)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: CAJERO
+CREATE TABLE dbo.CAJERO (
+    TRABAJADOR_id_trabajador INT NOT NULL,
+    num_caja INT NOT NULL,
+    monto_apertura DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (TRABAJADOR_id_trabajador),
+    CONSTRAINT fk_APOYO_TRABAJADOR1
+    FOREIGN KEY (TRABAJADOR_id_trabajador)
+    REFERENCES TRABAJADOR (id_trabajador)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: PAGO
+CREATE TABLE dbo.PAGO (
+    id_pago INT NOT NULL,
+    metodo_pago NVARCHAR(45) NOT NULL,
+    monto DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (id_pago)
+);
+GO
+
+-- Tabla: VENTA
+CREATE TABLE dbo.VENTA (
+    id_venta INT IDENTITY(1,1) NOT NULL,
+    fecha DATETIME2(0) NOT NULL,
+    total DECIMAL(10,2) NOT NULL,
+    CLIENTE_id_Cliente INT NOT NULL,
+    CAJERO_TRABAJADOR_id_trabajador INT NOT NULL,
+    PAGO_id_pago INT NOT NULL,
+    PRIMARY KEY (id_venta),
+    CONSTRAINT fk_VENTA_CLIENTE
+    FOREIGN KEY (CLIENTE_id_Cliente)
+    REFERENCES CLIENTE (id_Cliente)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+    CONSTRAINT fk_VENTA_CAJERO1
+    FOREIGN KEY (CAJERO_TRABAJADOR_id_trabajador)
+    REFERENCES CAJERO (TRABAJADOR_id_trabajador)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+    CONSTRAINT fk_VENTA_PAGO1
+    FOREIGN KEY (PAGO_id_pago)
+    REFERENCES PAGO (id_pago)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: CATEGORIA
+CREATE TABLE dbo.CATEGORIA (
+    id_categoria INT NOT NULL,
+    nombre_categoria NVARCHAR(45) NOT NULL,
+    descripcion NVARCHAR(50) NOT NULL,
+    estado NVARCHAR(45) NOT NULL,
+    PRIMARY KEY (id_categoria)
+);
+GO
+
+-- Tabla: PRODUCTO
+CREATE TABLE dbo.PRODUCTO (
+    id_producto INT NOT NULL,
+    nombre NVARCHAR(45) NOT NULL,
+    precio DECIMAL(10,2) NOT NULL,
+    CATEGORIA_id_categoria INT NOT NULL,
+    PRIMARY KEY (id_producto),
+    CONSTRAINT fk_PRODUCTO_CATEGORIA1
+    FOREIGN KEY (CATEGORIA_id_categoria)
+    REFERENCES CATEGORIA (id_categoria)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: DETALLE_VENTA
+CREATE TABLE dbo.DETALLE_VENTA (
+    PRODUCTO_id_producto INT NOT NULL,
+    VENTA_id_venta INT NOT NULL,
+    Cantidad INT NOT NULL,
+    precio_unitario DECIMAL(10,2) NOT NULL,
+    subtotal DECIMAL(10,2) NOT NULL,
+    PRIMARY KEY (PRODUCTO_id_producto, VENTA_id_venta),
+    CONSTRAINT fk_PRODUCTO_has_VENTA_PRODUCTO1
+    FOREIGN KEY (PRODUCTO_id_producto)
+    REFERENCES PRODUCTO (id_producto)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+    CONSTRAINT fk_PRODUCTO_has_VENTA_VENTA1
+    FOREIGN KEY (VENTA_id_venta)
+    REFERENCES VENTA (id_venta)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: PROVEEDOR
+CREATE TABLE dbo.PROVEEDOR (
+    id_proveedor INT NOT NULL,
+    nombre_proveedor NVARCHAR(45) NOT NULL,
+    RUC NCHAR(11) NOT NULL,
+    frecuencia_entrega NVARCHAR(45) NOT NULL,
+    PRIMARY KEY (id_proveedor)
+);
+GO
+
+-- Tabla: PROVEEDOR_PRODUCTO
+CREATE TABLE dbo.PROVEEDOR_PRODUCTO (
+    PROVEEDOR_id_proveedor INT NOT NULL,
+    PRODUCTO_id_producto INT NOT NULL,
+    fecha_entrega DATETIME2(0) NOT NULL,
+    cantidad INT NOT NULL,
+    costo_unitario DECIMAL(10) NOT NULL,
+    PRIMARY KEY (PROVEEDOR_id_proveedor, PRODUCTO_id_producto),
+    CONSTRAINT fk_PROVEEDOR_has_PRODUCTO_PROVEEDOR1
+    FOREIGN KEY (PROVEEDOR_id_proveedor)
+    REFERENCES PROVEEDOR (id_proveedor)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION,
+    CONSTRAINT fk_PROVEEDOR_has_PRODUCTO_PRODUCTO1
+    FOREIGN KEY (PRODUCTO_id_producto)
+    REFERENCES PRODUCTO (id_producto)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: MULTIFUNCIONAL
+CREATE TABLE dbo.MULTIFUNCIONAL (
+    TRABAJADOR_id_trabajador INT NOT NULL,
+    PRIMARY KEY (TRABAJADOR_id_trabajador),
+    CONSTRAINT fk_MANTENIMIENTO_TRABAJADOR2
+    FOREIGN KEY (TRABAJADOR_id_trabajador)
+    REFERENCES TRABAJADOR (id_trabajador)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: REGISTRO_MANTENIMIENTO
+CREATE TABLE dbo.REGISTRO_MANTENIMIENTO (
+    id_mantenimiento INT NOT NULL,
+    fecha DATETIME2(0) NOT NULL,
+    descripcion NVARCHAR(45) NOT NULL,
+    estado NVARCHAR(45) NOT NULL,
+    MULTIFUNCIONAL_TRABAJADOR_id_trabajador INT NOT NULL,
+    PRIMARY KEY (id_mantenimiento),
+    CONSTRAINT fk_REGISTRO_MANTENIMIENTO_MULTIFUNCIONAL1
+    FOREIGN KEY (MULTIFUNCIONAL_TRABAJADOR_id_trabajador)
+    REFERENCES MULTIFUNCIONAL (TRABAJADOR_id_trabajador)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: EFECTIVO
+CREATE TABLE dbo.EFECTIVO (
+    PAGO_id_pago INT NOT NULL,
+    PRIMARY KEY (PAGO_id_pago),
+    CONSTRAINT fk_EFECTIVO_PAGO1
+    FOREIGN KEY (PAGO_id_pago)
+    REFERENCES PAGO (id_pago)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: YAPE
+CREATE TABLE dbo.YAPE (
+    numero_operacion NVARCHAR(20) NOT NULL,
+    PAGO_id_pago INT NOT NULL,
+    PRIMARY KEY (PAGO_id_pago),
+    CONSTRAINT fk_YAPE_PAGO1
+    FOREIGN KEY (PAGO_id_pago)
+    REFERENCES PAGO (id_pago)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+-- Tabla: ENCARGADO
+CREATE TABLE dbo.ENCARGADO (
+    TRABAJADOR_id_trabajador INT NOT NULL,
+    PRIMARY KEY (TRABAJADOR_id_trabajador),
+    CONSTRAINT fk_ENCARGADO_TRABAJADOR1
+    FOREIGN KEY (TRABAJADOR_id_trabajador)
+    REFERENCES TRABAJADOR (id_trabajador)
+    ON DELETE NO ACTION
+    ON UPDATE NO ACTION
+);
+GO
+
+USE mi_vecino;
+GO
+
+SELECT
+    TABLE_NAME AS NombreTabla
+FROM INFORMATION_SCHEMA.TABLES
+WHERE TABLE_TYPE = 'BASE TABLE'
+ORDER BY TABLE_NAME;
